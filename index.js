@@ -1,25 +1,21 @@
 require('dotenv').config();
-const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder } = require('discord.js');
+const fs = require('fs');
+const path = require('path');
+const { Client, GatewayIntentBits, Collection } = require('discord.js');
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
-
-const commands = [
-  new SlashCommandBuilder().setName('ping').setDescription('Répond Pong !'),
-].map((c) => c.toJSON());
-
-client.once('clientReady', async () => {
-  console.log(`Connecté en tant que ${client.user.tag}`);
-
-  const rest = new REST({ version: '10' }).setToken(process.env.TOKEN);
-  await rest.put(Routes.applicationCommands(client.user.id), { body: commands });
-  console.log('Slash commands enregistrées');
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
 });
 
-client.on('interactionCreate', async (interaction) => {
-  if (!interaction.isChatInputCommand()) return;
-  if (interaction.commandName === 'ping') {
-    await interaction.reply('Pong !');
-  }
-});
+client.commands = new Collection();
+for (const f of fs.readdirSync(path.join(__dirname, 'commands')).filter((f) => f.endsWith('.js'))) {
+  const cmd = require(`./commands/${f}`);
+  client.commands.set(cmd.data.name, cmd);
+}
+
+for (const f of fs.readdirSync(path.join(__dirname, 'events')).filter((f) => f.endsWith('.js'))) {
+  const ev = require(`./events/${f}`);
+  client[ev.once ? 'once' : 'on'](ev.name, (...args) => ev.execute(...args));
+}
 
 client.login(process.env.TOKEN);
