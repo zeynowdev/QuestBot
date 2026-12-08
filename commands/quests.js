@@ -1,11 +1,12 @@
 const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder, MessageFlags } = require('discord.js');
-const { quests, players, getPlayer, save, saveQuests, files } = require('../utils/db');
-const { list, get, isStaff, slugify, wouldCycle } = require('../utils/quests');
+const { quests, getPlayer, save, saveQuests, files } = require('../utils/db');
+const { list, get, isStaff, slugify, wouldCycle, status, taskLine, rewardLine } = require('../utils/quests');
 const fs = require('fs');
 
 const flags = MessageFlags.Ephemeral;
 
 const addExtras = (sub) => sub
+  .addStringOption((o) => o.setName('emoji').setDescription('Emoji de la tâche (par défaut 📜)').setMaxLength(60))
   .addBooleanOption((o) => o.setName('depart').setDescription('Attribuée d\'office aux nouveaux joueurs'))
   .addStringOption((o) => o.setName('suivante').setDescription('Quête débloquée après validation').setAutocomplete(true))
   .addBooleanOption((o) => o.setName('repetable').setDescription('Peut être refaite après validation'))
@@ -19,7 +20,7 @@ function describe(q) {
   const rep = q.repeatable
     ? `oui (délai : ${q.cooldownHours ? q.cooldownHours + ' h' : 'aucun'}, max : ${q.maxCompletions || 'illimité'})`
     : 'non';
-  return `**${q.name}** (\`${q.id}\`)\n${q.description}\n🎁 ${q.reward}\n` +
+  return `**${q.name}** (\`${q.id}\`)\n${taskLine(q)}\n${rewardLine(q)}\n` +
     `🚩 Départ : ${q.start ? 'oui' : 'non'} · ➡️ Suivante : ${next} · 🔁 Répétable : ${rep}`;
 }
 
@@ -31,7 +32,7 @@ function checkNext(id, raw) {
   return { ok: true, value: raw };
 }
 
-const fixText = (s) => s.replace(/\\n/g, '\n'); // écris \n dans la description pour un retour à la ligne
+const fixText = (s) => s.replace(/\\n/g, '\n');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -39,7 +40,7 @@ module.exports = {
     .setDescription('Gestion des quêtes (gérants)')
     .addSubcommand((s) => addExtras(s.setName('create').setDescription('Créer une quête')
       .addStringOption((o) => o.setName('nom').setDescription('Nom de la quête').setMaxLength(80).setRequired(true))
-      .addStringOption((o) => o.setName('description').setDescription('Description (\\n pour un retour à la ligne)').setMaxLength(1000).setRequired(true))
+      .addStringOption((o) => o.setName('description').setDescription('Tâche à accomplir (\\n pour un retour à la ligne)').setMaxLength(1000).setRequired(true))
       .addStringOption((o) => o.setName('recompense').setDescription('Récompense (texte libre)').setMaxLength(100).setRequired(true))))
     .addSubcommand((s) => addExtras(s.setName('edit').setDescription('Modifier une quête')
       .addStringOption(questOption)
@@ -48,6 +49,9 @@ module.exports = {
       .addStringOption((o) => o.setName('recompense').setDescription('Nouvelle récompense').setMaxLength(100))))
     .addSubcommand((s) => s.setName('delete').setDescription('Supprimer une quête').addStringOption(questOption))
     .addSubcommand((s) => s.setName('list').setDescription('Voir toutes les quêtes'))
+    .addSubcommand((s) => s.setName('give').setDescription('Attribuer de force une quête à un joueur')
+      .addUserOption((o) => o.setName('joueur').setDescription('Joueur').setRequired(true))
+      .addStringOption(questOption))
     .addSubcommand((s) => s.setName('reset').setDescription('Remettre une quête à zéro pour un joueur')
       .addUserOption((o) => o.setName('joueur').setDescription('Joueur').setRequired(true))
       .addStringOption(questOption))
@@ -82,6 +86,7 @@ module.exports = {
       quests[id] = {
         id,
         name,
+        emoji: o.getString('emoji') ?? '📜',
         description: fixText(o.getString('description')),
         reward: o.getString('recompense'),
         start: o.getBoolean('depart') ?? false,
@@ -101,6 +106,7 @@ module.exports = {
       if (!next.ok) return reply(next.error);
 
       if (o.getString('nom')) q.name = o.getString('nom');
+      if (o.getString('emoji')) q.emoji = o.getString('emoji');
       if (o.getString('description')) q.description = fixText(o.getString('description'));
       if (o.getString('recompense')) q.reward = o.getString('recompense');
       if (o.getBoolean('depart') !== null) q.start = o.getBoolean('depart');
@@ -127,6 +133,24 @@ module.exports = {
       if (text.length > 4000) text = text.slice(0, 3990) + '\n…';
       const embed = new EmbedBuilder().setTitle(`📚 Quêtes (${all.length})`).setDescription(text);
       return interaction.reply({ embeds: [embed], flags });
+    }
+
+    if (sub === 'give') {
+      const q = get(o.getString('quete'));
+      const user = o.getUser('joueur');
+      if (!q) return reply('Quête introuvable.');
+      const player = getPlayer(user.id);
+      if (!player.granted.includes(q.id)) player.granted.push(q.id);
+      save();
+
+      const s = status(q, player);
+      if (s.state === 'done') {
+        return reply(`⚠️ ${user} a déjà terminé **${q.name}**. Utilise \`/quest reset\` pour la lui remettre à zéro.`);
+      }
+      if (s.state === 'cooldown') {
+        return reply(`🎯 **${q.name}** attribuée à ${user}, mais elle est en délai : refaisable <t:${Math.floor(s.availableAt / 1000)}:R>.`);
+      }
+      return reply(`🎯 Quête **${q.name}** attribuée à ${user}. Il peut la voir avec \`/quests-list\`.`);
     }
 
     if (sub === 'reset') {
