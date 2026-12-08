@@ -7,7 +7,7 @@ const commands = [
   new SlashCommandBuilder().setName('ping').setDescription('Répond Pong !'),
 ].map((c) => c.toJSON());
 
-client.once('ready', async () => {
+client.once('clientReady', async () => {
   console.log(`Connecté en tant que ${client.user.tag}`);
 
   const rest = new REST({ version: '10' }).setToken(process.env.TOKEN);
