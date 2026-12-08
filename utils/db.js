@@ -27,6 +27,7 @@ function getPlayer(id) {
   p.welcomed ??= false;
   p.completed ??= {}; // { questId: { count, lastAt } }
   p.tickets ??= {};   // { questId: channelId }
+  p.granted ??= [];   // quêtes attribuées de force
   return p;
 }
 
