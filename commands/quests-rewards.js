@@ -4,7 +4,7 @@ const {
 } = require('discord.js');
 const config = require('../config');
 const { getPlayer, save } = require('../utils/db');
-const { list, get, status } = require('../utils/quests');
+const { list, get, status, taskLine, rewardLine } = require('../utils/quests');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -64,7 +64,7 @@ module.exports = {
     await channel.send({
       content:
         `${interaction.user} <@&${config.STAFF_ROLE_ID}>\n` +
-        `**Quête : ${quest.name}**\n🎁 Récompense : ${quest.reward}\n\n` +
+        `**Quête : ${quest.name}**\n${taskLine(quest)}\n${rewardLine(quest)}\n\n` +
         `Dépose ici ta preuve (capture d'écran). Un gérant va la vérifier.`,
       components: [row],
     });
