@@ -9,9 +9,13 @@ const slugify = (s) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
-// Une quête est débloquée si elle est "de départ" ou si une quête qui la précède a été validée
+const taskLine = (q) => `${q.emoji || '📜'} | Tâche à accomplir: ${q.description}`;
+const rewardLine = (q) => `🎁 | Récompense: ${q.reward}`;
+
+// Débloquée si "de départ", attribuée de force, ou si une quête qui la précède a été validée
 function isUnlocked(q, player) {
   if (q.start) return true;
+  if (player.granted?.includes(q.id)) return true;
   return list().some((p) => p.next === q.id && (player.completed[p.id]?.count || 0) > 0);
 }
 
@@ -30,7 +34,6 @@ function status(q, player) {
   return { state: 'available', count };
 }
 
-// Empêche les boucles (A -> B -> A)
 function wouldCycle(id, nextId) {
   const seen = new Set();
   let cur = nextId;
@@ -42,4 +45,4 @@ function wouldCycle(id, nextId) {
   return false;
 }
 
-module.exports = { list, get, isStaff, slugify, status, wouldCycle };
+module.exports = { list, get, isStaff, slugify, status, wouldCycle, taskLine, rewardLine };
