@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { getPlayer } = require('../utils/db');
-const { list, status } = require('../utils/quests');
+const { list, status, taskLine, rewardLine } = require('../utils/quests');
 
 module.exports = {
   data: new SlashCommandBuilder().setName('quests-list').setDescription('Affiche tes quêtes en cours'),
@@ -16,7 +16,7 @@ module.exports = {
         const ticket = player.tickets[q.id];
         const open = ticket && interaction.guild.channels.cache.has(ticket);
         blocks.push(
-          `**${q.name}**${q.repeatable ? ' 🔁' : ''}\n${q.description}\n🎁 Récompense : ${q.reward}` +
+          `**${q.name}**${q.repeatable ? ' 🔁' : ''}\n${taskLine(q)}\n${rewardLine(q)}` +
           (open ? `\n🎫 Ticket ouvert : <#${ticket}>` : '')
         );
       } else if (s.state === 'cooldown') {
