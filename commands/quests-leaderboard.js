@@ -5,7 +5,7 @@ const medals = ['🥇', '🥈', '🥉'];
 
 module.exports = {
   data: new SlashCommandBuilder()
-    .setName('quests leaderboard')
+    .setName('quests-leaderboard')
     .setDescription('Classement des joueurs par quêtes accomplies')
     .addStringOption((o) =>
       o.setName('critere')
