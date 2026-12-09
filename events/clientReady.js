@@ -10,5 +10,6 @@ module.exports = {
     const body = [...client.commands.values()].map((c) => c.data.toJSON());
     await rest.put(Routes.applicationGuildCommands(client.user.id, config.GUILD_ID), { body });
     console.log('Slash commands enregistrées');
+    require('../utils/weekly').start(client);
   },
 };
