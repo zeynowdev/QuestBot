@@ -1,6 +1,6 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const config = require('../config');
-const { getPlayer, save } = require('../utils/db');
+const { getPlayer, save, logValidation } = require('../utils/db');
 const { get, status } = require('../utils/quests');
 
 const flags = MessageFlags.Ephemeral;
@@ -48,6 +48,7 @@ async function handleButton(interaction) {
     rec.lastAt = Date.now();
     delete player.tickets[questId];
     save();
+    logValidation(userId, questId);
 
     const closeRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(`quest_close:${userId}:${questId}`).setLabel('Fermer le ticket').setStyle(ButtonStyle.Secondary),
