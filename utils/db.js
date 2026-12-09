@@ -7,6 +7,8 @@ fs.mkdirSync(dir, { recursive: true });
 const files = {
   players: path.join(dir, 'players.json'),
   quests: path.join(dir, 'quests.json'),
+  log: path.join(dir, 'log.json'),
+  meta: path.join(dir, 'meta.json'),
 };
 
 function load(file) {
@@ -20,22 +22,34 @@ function write(file, data) {
 
 const players = load(files.players);
 const quests = load(files.quests);
+const logData = load(files.log);
+logData.entries ??= [];
+const meta = load(files.meta);
 
 function getPlayer(id) {
   if (!players[id]) players[id] = {};
   const p = players[id];
   p.welcomed ??= false;
-  p.completed ??= {}; // { questId: { count, lastAt } }
-  p.tickets ??= {};   // { questId: channelId }
-  p.granted ??= [];   // quêtes attribuées de force
+  p.completed ??= {};
+  p.tickets ??= {};
+  p.granted ??= [];
   return p;
+}
+
+function logValidation(userId, questId) {
+  logData.entries.push({ userId, questId, at: Date.now() });
+  write(files.log, logData);
 }
 
 module.exports = {
   players,
   quests,
+  log: logData.entries,
+  meta,
   getPlayer,
+  logValidation,
   save: () => write(files.players, players),
   saveQuests: () => write(files.quests, quests),
+  saveMeta: () => write(files.meta, meta),
   files,
 };
