@@ -33,6 +33,7 @@ function getPlayer(id) {
   p.completed ??= {};
   p.tickets ??= {};
   p.granted ??= [];
+  p.medals ??= [];   // rangs obtenus au classement hebdo, ex. [1, 3, 1]
   return p;
 }
 
