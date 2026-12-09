@@ -63,9 +63,16 @@ async function handleButton(interaction) {
     if (s.state === 'cooldown') msg += `\n🔁 Cette quête sera refaisable <t:${Math.floor(s.availableAt / 1000)}:R>.`;
     else if (s.state === 'available') msg += '\n🔁 Cette quête est refaisable immédiatement.';
     await interaction.channel.send(msg);
+    dm(interaction.client, userId,
+      `✅ Ta quête **${quest.name}** a été validée sur **${interaction.guild.name}** !\n` +
+      `🎁 Récompense : **${quest.reward}**` +
+      (next ? `\n🔓 Nouvelle quête débloquée : **${next.name}**. Tape \`/quests-list\` !` : ''));
 
   } else if (action === 'quest_refuse') {
     await interaction.reply(`❌ Preuve refusée par ${interaction.user}. <@${userId}>, ajoute une preuve plus claire.`);
+    dm(interaction.client, userId,
+      `❌ Ta preuve pour **${get(questId)?.name ?? 'ta quête'}** a été refusée sur **${interaction.guild.name}**. ` +
+      `Retourne dans ton ticket et ajoute une preuve plus claire.`);
 
   } else if (action === 'quest_close') {
     if (player.tickets[questId] === interaction.channel.id) {
@@ -75,4 +82,11 @@ async function handleButton(interaction) {
     await interaction.reply('Fermeture du ticket dans 5 secondes...');
     setTimeout(() => interaction.channel.delete().catch(() => {}), 5000);
   }
+}
+
+async function dm(client, userId, content) {
+  try {
+    const user = await client.users.fetch(userId);
+    await user.send(content);
+  } catch {} // MP fermés : on ignore, le message du ticket sert de repli
 }
